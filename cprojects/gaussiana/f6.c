@@ -4,7 +4,7 @@
 #include <math.h>
 
 #define INI 0 
-#define QTD 100
+#define QTD 10000
 
 int *alocarMemoria(int *const, int);
 int randn(void);
@@ -13,11 +13,11 @@ void exibirVetor(const int *const, int);
 
 int getMaiorValor(const int *const, const int);
 int getMenorValor(const int *const, const int);
-void histograma(const int * const, const int);
+void histograma(const int * const vetor, const int tamanho, const int classes);
 
 int getValor( int (*pF) (const int *, const int), const int *const, const int);
 
-typedef int (*Func)();
+typedef int (*Func)(const int *, const int);
 
 int main(int argc, char **argv){
 	
@@ -47,7 +47,7 @@ int main(int argc, char **argv){
 	// calcular( v[op], n1, n2, &r);
 	// printf("resultado = %d\n",r);
 
-    histograma(px, n);
+    histograma(px, n, 10);
 
 	return 0;
 }
@@ -97,7 +97,7 @@ int randn(void){
 
 void preencherVetor(int *const p, int pos_inicial, int t, int i, int q, int (*fg)()){
     for (int k=pos_inicial; k<t; k++){
-        *(p+k) = i + fg()%q;
+        *(p+k) = fg();
     }
 }
 
@@ -125,31 +125,56 @@ int getValor( int (*pF) (const int *, const int), const int *const p, const int 
 	return (*pF)(p,t);
 }
 
-void histograma(const int * const vetor, const int tamanho){
-    int vetor2[10];
-    int *v2 = vetor2;
+void histograma(const int * const vetor, const int tamanho, const int classes){
+    int vetor2[classes];
     int maior = 0;
 
-    for(int i = 0; i < 10; i++){
-        *(v2 + i) = 0;
+    int minimo = vetor[0];
+    int maximo = vetor[0];
+
+    // Encontrar mínimo e máximo
+    for(int i = 0; i < tamanho; i++){
+        if(vetor[i] < minimo) minimo = vetor[i];
+        if(vetor[i] > maximo) maximo = vetor[i];
     }
+
+    // Inicializar frequências
+    for(int i = 0; i < classes; i++){
+        vetor2[i] = 0;
+    }
+
+    // Contar valores nas classes
+    long long amplitude = (long long)maximo - minimo + 1;
 
     for(int i = 0; i < tamanho; i++){
-        *(v2 + *(vetor + i)) += 1;
+        long long diferenca = (long long)vetor[i] - minimo;
+
+        int indice = (int)(diferenca * classes / amplitude);
+
+        if(indice >= classes) indice = classes - 1;
+
+        vetor2[indice]++;
     }
 
-    for(int i = 0; i < 10; i++){
-        if(*(v2 + i) > maior){
-            maior = *(v2 + i);
+    // Encontrar maior frequência
+    for(int i = 0; i < classes; i++){
+        if(vetor2[i] > maior){
+            maior = vetor2[i];
         }
     }
 
-        for(int k = 0; k < 10; k++){
-            int quantidade = (*(v2 + k) * 60) / maior;
-            for(int j = 0; j < quantidade; j++){
-                printf("*");
-            }
-            printf("\n");  
+    // Imprimir histograma
+    for(int i = 0; i < classes; i++){
+        int quantidade = (int)((long long)vetor2[i] * 60 / maior);
+
+        printf("[%lld, %lld) | ",
+            (long long)minimo + (long long)i * amplitude / classes,
+            (long long)minimo + (long long)(i + 1) * amplitude / classes);
+
+        for(int j = 0; j < quantidade; j++){
+            printf("*");
         }
-    
+
+        printf("\n");
+    }
 }
